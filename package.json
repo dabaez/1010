@@ -19,7 +19,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.6",
+    "@hono/node-server": "^2.1.11",
     "better-sqlite3": "^13.2.0",
     "drand-client": "^1.4.2",
     "drizzle-orm": "^0.45.4",
