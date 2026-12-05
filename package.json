@@ -23,7 +23,7 @@
     "better-sqlite3": "^13.2.0",
     "drand-client": "^1.4.2",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.21"
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",
