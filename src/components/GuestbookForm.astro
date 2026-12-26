@@ -2,28 +2,32 @@
 // Sealing a guestbook message, shown only while the Day is open.
 // src/scripts/gb-form.ts drives it; the temple and the guestbook page both
 // include it.
+import { langOfPath, translator } from '../shared/i18n';
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
 ---
 
 <form id="gb-form" hidden>
-  <label for="gb-name" class="eyebrow">Tu nombre (opcional)</label>
-  <input id="gb-name" type="text" maxlength="40" autocomplete="nickname" placeholder="Anónimo" />
-  <p class="small faint name-note">El nombre no se sella: se ve junto al mensaje desde hoy.</p>
+  <label for="gb-name" class="eyebrow">{t('Tu nombre (opcional)', 'Your name (optional)')}</label>
+  <input id="gb-name" type="text" maxlength="40" autocomplete="nickname" placeholder={t('Anónimo', 'Anonymous')} />
+  <p class="small faint name-note">{t('El nombre no se sella: se ve junto al mensaje desde hoy.', 'Your name is not sealed: it shows next to the message from today.')}</p>
 
-  <label for="gb-text" class="eyebrow">Tu mensaje</label>
-  <textarea id="gb-text" maxlength="4000" placeholder="Para quien abra esto…"></textarea>
-  <p class="counter mono small"><span id="gb-chars">0</span> / 1.000</p>
+  <label for="gb-text" class="eyebrow">{t('Tu mensaje', 'Your message')}</label>
+  <textarea id="gb-text" maxlength="4000" placeholder={t('Para quien abra esto…', 'To whoever opens this…')}></textarea>
+  <p class="counter mono small"><span id="gb-chars">0</span> / {t('1.000', '1,000')}</p>
 
   <fieldset class="seals">
-    <legend class="eyebrow">Tu sello</legend>
-    <label class="seal-option"><input type="radio" name="seal" value="y1" checked /><span><strong>1 año</strong></span></label>
-    <label class="seal-option"><input type="radio" name="seal" value="y5" /><span><strong>5 años</strong></span></label>
-    <label class="seal-option"><input type="radio" name="seal" value="y50" /><span><strong>50 años</strong></span></label>
-    <label class="seal-option"><input type="radio" name="seal" value="y1000" /><span><strong>1.000 años</strong></span></label>
+    <legend class="eyebrow">{t('Tu sello', 'Your seal')}</legend>
+    <label class="seal-option"><input type="radio" name="seal" value="y1" checked /><span><strong>{t('1 año', '1 year')}</strong></span></label>
+    <label class="seal-option"><input type="radio" name="seal" value="y5" /><span><strong>{t('5 años', '5 years')}</strong></span></label>
+    <label class="seal-option"><input type="radio" name="seal" value="y50" /><span><strong>{t('50 años', '50 years')}</strong></span></label>
+    <label class="seal-option"><input type="radio" name="seal" value="y1000" /><span><strong>{t('1.000 años', '1,000 years')}</strong></span></label>
   </fieldset>
 
-  <p class="note">Nadie puede leer los mensajes, ni siquiera nosotros. Un mensaje por persona al año.</p>
+  <p class="note">{t('Nadie puede leer los mensajes, ni siquiera nosotros. Un mensaje por persona al año.', 'Nobody can read the messages, not even us. One message per person per year.')}</p>
   <div class="captcha" id="gb-captcha"></div>
-  <p><button class="primary" id="gb-button" type="submit">Sellar</button></p>
+  <p><button class="primary" id="gb-button" type="submit">{t('Sellar', 'Seal')}</button></p>
   <p id="gb-status" class="status" aria-live="polite"></p>
 </form>
 

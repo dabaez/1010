@@ -3,13 +3,18 @@
 // every year before the Day, add that year's row, and the year's T goes into
 // its ledger.
 
+import type { Lang } from './i18n';
+
 /** Named by how long each takes to open: 1, 5, 50 and 1,000 years. */
 export const SEALS = ['y1', 'y5', 'y50', 'y1000'] as const;
 export type Seal = (typeof SEALS)[number];
 
 export const SEAL_YEARS: Record<Seal, number> = { y1: 1, y5: 5, y50: 50, y1000: 1000 };
 
-export const SEAL_LABELS: Record<Seal, string> = { y1: '1 año', y5: '5 años', y50: '50 años', y1000: '1.000 años' };
+export const SEAL_LABELS: Record<Lang, Record<Seal, string>> = {
+  es: { y1: '1 año', y5: '5 años', y50: '50 años', y1000: '1.000 años' },
+  en: { y1: '1-year', y5: '5-year', y50: '50-year', y1000: '1,000-year' },
+};
 
 export interface SealTable {
   /** what was benchmarked, for the record */

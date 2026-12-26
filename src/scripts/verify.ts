@@ -4,6 +4,7 @@
 
 import { DRAND_CHAIN, DRAND_RELAYS } from '../shared/beacon';
 import { fmt } from './api';
+import { t } from './lang';
 
 export async function verifyDrandInBrowser(round: number, expectedRandomness: string): Promise<string> {
   const { fetchBeacon, HttpCachingChain, HttpChainClient } = await import('drand-client');
@@ -18,13 +19,16 @@ export async function verifyDrandInBrowser(round: number, expectedRandomness: st
       const client = new HttpChainClient(new HttpCachingChain(`${relay}/${DRAND_CHAIN.hash}`, opts), opts);
       const beacon = await fetchBeacon(client, round);
       if (beacon.randomness.toLowerCase() !== expectedRandomness.toLowerCase()) {
-        throw new Error(`MISMATCH: drand dice ${beacon.randomness} para la ronda ${round}`);
+        throw new Error(t(`MISMATCH: drand dice ${beacon.randomness} para la ronda ${round}`, `MISMATCH: drand says ${beacon.randomness} for round ${round}`));
       }
-      return `Verificado en tu navegador: la ronda ${fmt(round)} está firmada por drand y coincide.`;
+      return t(
+        `Verificado en tu navegador: la ronda ${fmt(round)} está firmada por drand y coincide.`,
+        `Verified in your browser: round ${fmt(round)} is signed by drand and matches.`,
+      );
     } catch (e) {
       if (String((e as Error).message).startsWith('MISMATCH')) throw e;
       lastError = e;
     }
   }
-  throw lastError ?? new Error('ningún relay de drand respondió');
+  throw lastError ?? new Error(t('ningún relay de drand respondió', 'no drand relay answered'));
 }

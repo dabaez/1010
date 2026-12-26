@@ -31,6 +31,13 @@ export function makePublicDir(): string {
   writeFileSync(join(dir, 'archive', 'index.html'), '<title>archive</title>');
   mkdirSync(join(dir, 'archive', 'year'));
   writeFileSync(join(dir, 'archive', 'year', 'index.html'), '<title>one year</title>');
+  mkdirSync(join(dir, 'en', 'end'), { recursive: true });
+  mkdirSync(join(dir, 'en', 'archive', 'year'), { recursive: true });
+  mkdirSync(join(dir, 'en', '404'));
+  writeFileSync(join(dir, 'en', 'index.html'), '<title>english shrine</title>');
+  writeFileSync(join(dir, 'en', '404', 'index.html'), '<title>english lost</title>');
+  writeFileSync(join(dir, 'en', 'end', 'index.html'), '<title>english end</title>');
+  writeFileSync(join(dir, 'en', 'archive', 'year', 'index.html'), '<title>english year</title>');
   return dir;
 }
 

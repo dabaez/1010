@@ -1,6 +1,7 @@
 // Talking to the server, and keeping time by its clock rather than ours.
 
 import type { Seal } from '../shared/seals';
+import { lang, t } from './lang';
 
 export type Phase = 'sealed' | 'open' | 'closing' | 'over';
 
@@ -74,9 +75,23 @@ export async function postJson(path: string, body: unknown): Promise<{ status: n
   return { status: res.status, data };
 }
 
+/** What to tell the visitor when a write is refused. The API's own messages are in Spanish. */
+export function refusal(r: { status: number; data: any }): string {
+  if (lang === 'es') return r.data?.error ?? `Algo salió mal (HTTP ${r.status}).`;
+  const known: Record<number, string> = {
+    400: 'The server did not accept that.',
+    403: 'The captcha did not pass; try again.',
+    409: 'You have already done this this year.',
+    423: 'The temple is sealed. Come back on the Day.',
+    429: 'Too many requests; wait a moment.',
+    503: 'The Rite is still opening; try again in a moment.',
+  };
+  return known[r.status] ?? `Something went wrong (HTTP ${r.status}).`;
+}
+
 // Spanish groups thousands with dots; 'always' makes 4095 read 4.095 too.
 // (TypeScript's lib types useGrouping as boolean only.)
-const numbers = new Intl.NumberFormat('es', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
+const numbers = new Intl.NumberFormat(lang, { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 export const fmt = (n: number | bigint | string) => numbers.format(BigInt(n));
 
 export function splitDuration(ms: number) {
@@ -90,7 +105,7 @@ export function pad(n: number, w = 2): string {
 
 export function utc(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleString('es', {
+  return d.toLocaleString(t('es', 'en-GB'), {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'long',
@@ -102,7 +117,7 @@ export function utc(iso: string): string {
 
 /** A rough human duration for T squarings at the published rate. */
 export function humanYears(years: number): string {
-  return years === 1 ? 'cerca de un año' : `cerca de ${years} años`;
+  return years === 1 ? t('cerca de un año', 'about a year') : t(`cerca de ${years} años`, `about ${years} years`);
 }
 
 export function $(sel: string, root: ParentNode = document): HTMLElement {
@@ -132,7 +147,7 @@ export function moveEl(name: string): HTMLElement {
   path.setAttribute('stroke-linecap', 'round');
   path.setAttribute('stroke-linejoin', 'round');
   svg.append(path);
-  return el('span', { class: 'move' }, from!, svg, el('span', { class: 'sr-only' }, ' a '), to);
+  return el('span', { class: 'move' }, from!, svg, el('span', { class: 'sr-only' }, t(' a ', ' to ')), to);
 }
 
 /** Votes per move: A→B 3 · A→C 5 */

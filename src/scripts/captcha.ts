@@ -1,6 +1,8 @@
 // Cloudflare Turnstile, loaded only on the Day and only when the server has a
 // site key. Without one (development) a placeholder token is sent.
 
+import { lang, t } from './lang';
+
 declare global {
   interface Window {
     turnstile?: {
@@ -19,7 +21,7 @@ function loadScript(): Promise<void> {
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     s.async = true;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error('no se pudo cargar el captcha'));
+    s.onerror = () => reject(new Error(t('no se pudo cargar el captcha', 'the captcha could not be loaded')));
     document.head.append(s);
   });
   return loading;
@@ -44,14 +46,14 @@ export async function mountCaptcha(container: HTMLElement, siteKey: string | nul
   const id = window.turnstile!.render(container, {
     sitekey: siteKey,
     theme: 'dark',
-    language: 'es',
+    language: lang,
     appearance: 'interaction-only',
     'before-interactive-callback': () => {
       container.dataset.shown = '';
     },
-    callback: (t: string) => {
-      current = t;
-      waiters.forEach((w) => w(t));
+    callback: (token: string) => {
+      current = token;
+      waiters.forEach((w) => w(token));
       waiters = [];
     },
     'expired-callback': () => {

@@ -20,7 +20,7 @@ plain words, and the source of truth.
 |---|---|
 | `src/shared/` | Pure code used by both sides: the calendar (`isRitualOpen`), the tower, beacon derivations, time-lock sealing, seal T values |
 | `src/server/` | Hono server, SQLite (better-sqlite3 + Drizzle), `openRite()`/`closeRite()`, beacon client, ledger export, CLI |
-| `src/pages/`, `src/scripts/` | Astro static pages and their small vanilla-TS islands |
+| `src/pages/`, `src/scripts/` | Astro static pages and their small vanilla-TS islands. Spanish is at `/`, English under `/en/`; both texts sit side by side as `t(es, en)` (`src/shared/i18n.ts`) |
 | `drizzle/` | Migrations, applied at startup |
 | `solver/` | `rite-solver`, the Rust + GMP opener and benchmark |
 | `test/` | Vitest |

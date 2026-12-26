@@ -1,0 +1,64 @@
+---
+import GuestbookForm from '../../components/GuestbookForm.astro';
+import Shrine from '../../layouts/Shrine.astro';
+import { langOfPath, langPaths, pathIn, translator } from '../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
+---
+
+<Shrine title={t('Libro de visitas', 'Guestbook')} description={t('Los mensajes sellados del último Día del Rito Anual.', 'The sealed messages of the latest Day of the Annual Rite.')}>
+  <section class="center">
+    <p class="eyebrow" id="gb-year">&nbsp;</p>
+    <h1>{t('Libro de visitas', 'Guestbook')}</h1>
+    <p class="dim lede" id="gb-intro">&nbsp;</p>
+  </section>
+
+  <section class="panel" id="gb-write" hidden>
+    <GuestbookForm />
+  </section>
+
+  <section class="panel">
+    <div id="gb-entries"><p class="dim">{t('Cargando…', 'Loading…')}</p></div>
+  </section>
+
+  <p class="center"><a href={pathIn(lang, '/archive/')}>{t('Libros de años anteriores →', 'Earlier years\' books →')}</a></p>
+</Shrine>
+
+<style>
+  .lede {
+    max-width: 34rem;
+    margin: 0 auto 2.5rem;
+  }
+</style>
+
+<script>
+  import { $, el, fetchState, fmt, getJson, utc } from '../../scripts/api';
+  import { t } from '../../scripts/lang';
+  import { createGuestbookForm } from '../../scripts/gb-form';
+  import { renderEntries, type Entry } from '../../scripts/year-view';
+
+  const form = createGuestbookForm(render);
+  await render();
+
+  async function render(): Promise<void> {
+    const state = await fetchState();
+    const { year, entries } = await getJson<{ year: number | null; entries: Entry[] }>('/api/guestbook');
+    const intro = $('#gb-intro');
+    $('#gb-year').textContent = t('El Día de', 'The Day of') + ` ${year ?? state.window.year}`;
+
+    if (state.phase === 'open') {
+      intro.replaceChildren(t('Abierto hasta el ', 'Open until '), utc(state.window.closesAt), '.', el('br'), t('Deja tu mensaje aquí abajo.', 'Leave your message below.'));
+    } else if (year === null) {
+      intro.textContent = t('Se abre el', 'It opens on') + ` ${utc(state.window.opensAt)}.`;
+    } else {
+      const label = entries.length === 1 ? t('mensaje sellado', 'sealed message') : t('mensajes sellados', 'sealed messages');
+      intro.textContent = `${fmt(entries.length)} ${label}. ${t('Vuelve a abrirse el', 'It opens again on')} ${utc(state.window.opensAt)}.`;
+    }
+    $('#gb-write').hidden = state.phase !== 'open';
+    form.render(state);
+    $('#gb-entries').replaceChildren(year === null ? el('p', { class: 'dim' }, t('Aún no hay mensajes.', 'There are no messages yet.')) : renderEntries(entries));
+  }
+</script>

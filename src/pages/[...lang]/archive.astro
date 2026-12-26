@@ -1,0 +1,77 @@
+---
+import Shrine from '../../layouts/Shrine.astro';
+import { langOfPath, langPaths, translator } from '../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
+---
+
+<Shrine title={t('Archivo', 'Archive')} description={t('Cada año del Rito Anual: el Número y el Bit, la votación y los mensajes sellados.', 'Every year of the Annual Rite: the Number and the Bit, the vote and the sealed messages.')}>
+  <section class="center">
+    <p class="eyebrow">{t('El registro', 'The record')}</p>
+    <h1>{t('Archivo', 'Archive')}</h1>
+  </section>
+
+  <div id="latest"><p class="dim center">{t('Cargando…', 'Loading…')}</p></div>
+
+  <section class="panel next" id="next" hidden></section>
+
+  <section id="previous" hidden>
+    <h2>{t('Años anteriores', 'Earlier years')}</h2>
+    <div id="year-list"></div>
+  </section>
+</Shrine>
+
+<style>
+  #previous {
+    margin: 0 0 2.5rem;
+  }
+  .next {
+    font-size: 1.05rem;
+  }
+</style>
+
+<script>
+  import { drandRoundUrl } from '../../shared/beacon';
+  import { $, el, fmt, getJson, utc } from '../../scripts/api';
+  import { t } from '../../scripts/lang';
+  import { renderYear, renderYearList, type YearFull, type YearSummary } from '../../scripts/year-view';
+
+  interface ArchiveResponse {
+    latest: YearFull | null;
+    years: YearSummary[];
+    next: { year: number; opensAt: string; numberRound: number };
+  }
+
+  const data = await getJson<ArchiveResponse>('/api/archive');
+
+  $('#latest').replaceChildren(
+    data.latest ? renderYear(data.latest) : el('p', { class: 'center dim' }, t('Aún no hay nada registrado.', 'Nothing has been recorded yet.')),
+  );
+
+  const older = data.years.filter((y) => y.year !== data.latest?.year);
+  if (older.length) {
+    $('#year-list').replaceChildren(renderYearList(older));
+    $('#previous').hidden = false;
+  }
+
+  // The round for the next Number is already fixed, so nobody can choose it.
+  const n = data.next;
+  const next = $('#next');
+  next.replaceChildren(
+    el('h2', {}, t('El Número de', 'The Number of') + ` ${n.year}`),
+    el(
+      'p',
+      {},
+      t('Saldrá de la ronda ', 'It will come from drand round '),
+      el('a', { href: drandRoundUrl(n.numberRound) }, fmt(n.numberRound)),
+      t(
+        ` de drand, que se publicará el ${utc(n.opensAt)}. Esa ronda está fijada desde ahora, así que nadie, ni siquiera nosotros, puede elegir el número.`,
+        `, to be published on ${utc(n.opensAt)}. That round is already fixed, so nobody, not even us, can choose the number.`,
+      ),
+    ),
+  );
+  next.hidden = false;
+</script>

@@ -1,0 +1,54 @@
+---
+// One year's page. The server serves this same page for every /archive/<year>/;
+// the script reads the year from the address.
+import Shrine from '../../../layouts/Shrine.astro';
+import { langOfPath, langPaths, pathIn, translator } from '../../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
+---
+
+<Shrine title={t('Archivo', 'Archive')}>
+  <p class="year-nav" id="year-nav"><a href={pathIn(lang, '/archive/')}>{t('← Archivo', '← Archive')}</a></p>
+  <div id="year"><p class="dim center">{t('Cargando…', 'Loading…')}</p></div>
+</Shrine>
+
+<style>
+  .year-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+</style>
+
+<script>
+  import { $, el, getJson } from '../../../scripts/api';
+  import { href, t } from '../../../scripts/lang';
+  import { renderYear, type YearFull, type YearSummary } from '../../../scripts/year-view';
+
+  const year = Number(location.pathname.match(/\/archive\/(\d+)\/?$/)?.[1]);
+  const res = Number.isInteger(year) ? await fetch(`/api/archive/${year}`) : null;
+
+  if (!res?.ok) {
+    $('#year').replaceChildren(el('p', { class: 'center dim' }, t('Ese año no está en el registro.', 'That year is not in the record.')));
+  } else {
+    const y = (await res.json()) as YearFull;
+    document.title = `${y.year} · ${t('El Rito Anual', 'The Annual Rite')}`;
+    $('#year').replaceChildren(renderYear(y));
+
+    // Links to the neighbouring years that exist.
+    const { years } = await getJson<{ years: YearSummary[] }>('/api/archive');
+    const have = new Set(years.map((s) => s.year));
+    const nav = $('#year-nav');
+    const links = [
+      have.has(y.year - 1) && el('a', { href: href(`/archive/${y.year - 1}/`) }, `← ${y.year - 1}`),
+      have.has(y.year + 1) && el('a', { href: href(`/archive/${y.year + 1}/`) }, `${y.year + 1} →`),
+    ].filter((a): a is HTMLAnchorElement => !!a);
+    const side = el('span');
+    links.forEach((a, i) => side.append(...(i ? [' · ', a] : [a])));
+    nav.append(side);
+  }
+</script>

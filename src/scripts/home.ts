@@ -7,6 +7,7 @@ import { applyMove, parseMove } from '../shared/tower';
 import { $, el, fetchState, fmt, pad, serverNow, splitDuration, utc, type StateResponse } from './api';
 import { createBallot, type Ballot } from './ballot';
 import { createGuestbookForm, type GuestbookForm } from './gb-form';
+import { t } from './lang';
 import { drawTower } from './tower-draw';
 import { verifyDrandInBrowser } from './verify';
 
@@ -33,7 +34,7 @@ async function refresh(): Promise<void> {
     state = await fetchState();
     render();
   } catch {
-    $('#hero-sub').textContent = 'El templo guarda silencio un momento. Reintentando…';
+    $('#hero-sub').textContent = t('El templo guarda silencio un momento. Reintentando…', 'The temple is silent for a moment. Trying again…');
     setTimeout(() => void refresh(), 5_000);
   } finally {
     refreshing = false;
@@ -96,24 +97,24 @@ function renderHero(s: StateResponse): void {
   const thisYear = s.year && s.year.year === s.window.year ? s.year : null;
 
   if (s.phase === 'sealed') {
-    eyebrow.textContent = `El Día de ${s.window.year}`;
-    title.textContent = 'El templo está sellado.';
+    eyebrow.textContent = t('El Día de', 'The Day of') + ` ${s.window.year}`;
+    title.textContent = t('El templo está sellado.', 'The temple is sealed.');
     sub.innerHTML = '';
-    sub.append('Abre el ', el('strong', {}, utc(s.window.opensAt)), '.');
+    sub.append(t('Abre el ', 'It opens on '), el('strong', {}, utc(s.window.opensAt)), '.');
     ceremony.hidden = true;
     countdown.hidden = false;
   } else if (s.phase === 'open') {
-    eyebrow.textContent = `El Día de ${s.window.year} · abierto`;
-    title.textContent = 'El Rito está abierto.';
+    eyebrow.textContent = t(`El Día de ${s.window.year} · abierto`, `The Day of ${s.window.year} · open`);
+    title.textContent = t('El Rito está abierto.', 'The Rite is open.');
     sub.innerHTML = '';
-    sub.append('Cierra el ', el('strong', {}, utc(s.window.closesAt)), '.');
+    sub.append(t('Cierra el ', 'It closes on '), el('strong', {}, utc(s.window.closesAt)), '.');
     ceremony.hidden = false;
     countdown.hidden = false;
     renderCeremony(thisYear);
   } else if (s.phase === 'closing') {
-    eyebrow.textContent = `El Día de ${s.year?.year ?? ''} · cerrado`;
-    title.textContent = 'El Rito ha cerrado.';
-    sub.textContent = 'Se están contando los votos y haciendo el movimiento…';
+    eyebrow.textContent = t(`El Día de ${s.year?.year ?? ''} · cerrado`, `The Day of ${s.year?.year ?? ''} · closed`);
+    title.textContent = t('El Rito ha cerrado.', 'The Rite has closed.');
+    sub.textContent = t('Se están contando los votos y haciendo el movimiento…', 'The votes are being counted and the move is being made…');
     ceremony.hidden = !s.year?.number;
     countdown.hidden = true;
     renderCeremony(s.year);
@@ -134,7 +135,7 @@ function renderCeremony(y: StateResponse['year']): void {
     dec.classList.add('drawing');
     hex.textContent = '0x················';
     bit.textContent = '·';
-    source.textContent = `Sacando de la ronda ${fmt(y.round)} de drand…`;
+    source.textContent = t(`Sacando de la ronda ${fmt(y.round)} de drand…`, `Drawing from drand round ${fmt(y.round)}…`);
     if (rolling === null) {
       rolling = window.setInterval(() => {
         let digits = '';
@@ -160,7 +161,7 @@ function renderCeremony(y: StateResponse['year']): void {
   bit.textContent = String(y.bit);
   source.innerHTML = '';
   source.append(
-    y.source === 'drand' ? 'De la ronda de drand ' : y.source === 'nist' ? 'De la baliza del NIST (drand no respondía); ronda comprometida ' : 'De la ronda ',
+    y.source === 'drand' ? t('De la ronda de drand ', 'From drand round ') : y.source === 'nist' ? t('De la baliza del NIST (drand no respondía); ronda comprometida ', 'From the NIST beacon (drand was not answering); committed round ') : t('De la ronda ', 'From round '),
     el('a', { href: drandRoundUrl(y.round) }, fmt(y.round)),
     '.',
   );
@@ -191,7 +192,7 @@ function renderTower(s: StateResponse): void {
 function renderGuestbook(s: StateResponse): void {
   const count = s.year && s.year.year === s.window.year ? s.year.guestbookCount : 0;
   $('#gb-count').textContent = fmt(count);
-  $('#gb-count-label').textContent = count === 1 ? 'mensaje sellado' : 'mensajes sellados';
+  $('#gb-count-label').textContent = count === 1 ? t('mensaje sellado', 'sealed message') : t('mensajes sellados', 'sealed messages');
   $('#gb-closed').hidden = s.phase === 'open';
   gbForm.render(s);
 }
@@ -208,24 +209,24 @@ function renderNumber(s: StateResponse): void {
   if (y?.number && y.randomness) {
     const dl = el('dl');
     const row = (k: string, ...v: (Node | string)[]) => dl.append(el('dt', {}, k), el('dd', {}, ...v));
-    row('Año', String(y.year));
-    row('Número', el('span', { class: 'mono' }, fmt(y.number.decimal)));
+    row(t('Año', 'Year'), String(y.year));
+    row(t('Número', 'Number'), el('span', { class: 'mono' }, fmt(y.number.decimal)));
     row('Bit', el('span', { class: 'mono' }, String(y.bit)));
-    if (y.source === 'nist') row('Fuente', 'baliza del NIST (drand no respondió)');
-    else row('Ronda de drand', el('a', { href: drandRoundUrl(y.round) }, fmt(y.round)));
+    if (y.source === 'nist') row(t('Fuente', 'Source'), t('baliza del NIST (drand no respondió)', 'NIST beacon (drand did not answer)'));
+    else row(t('Ronda de drand', 'drand round'), el('a', { href: drandRoundUrl(y.round) }, fmt(y.round)));
     parts.push(dl);
     if (y.source === 'drand') {
       const out = el('p', { class: 'small dim', 'aria-live': 'polite' });
-      const btn = el('button', { type: 'button' }, 'Verificar');
+      const btn = el('button', { type: 'button' }, t('Verificar', 'Verify'));
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         out.className = 'small dim';
-        out.textContent = 'Verificando…';
+        out.textContent = t('Verificando…', 'Verifying…');
         try {
           out.textContent = await verifyDrandInBrowser(y.round, y.randomness!);
           out.className = 'small success';
         } catch (e) {
-          out.textContent = `No se pudo verificar: ${(e as Error).message}`;
+          out.textContent = t('No se pudo verificar', 'Could not verify') + `: ${(e as Error).message}`;
           out.className = 'small error';
           btn.disabled = false;
         }
@@ -239,9 +240,9 @@ function renderNumber(s: StateResponse): void {
       el(
         'p',
         {},
-        `El Número de ${c.year} saldrá de la ronda `,
+        t(`El Número de ${c.year} saldrá de la ronda `, `The Number of ${c.year} will come from drand round `),
         el('a', { href: drandRoundUrl(c.numberRound) }, fmt(c.numberRound)),
-        ' de drand.',
+        t(' de drand.', '.'),
       ),
     );
   }

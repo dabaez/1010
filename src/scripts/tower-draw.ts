@@ -1,6 +1,7 @@
 // Draws the Tower as SVG from its 12-character state.
 
 import { PEGS, RINGS, stacks, topRing, type Peg } from '../shared/tower';
+import { t } from './lang';
 
 const NS = 'http://www.w3.org/2000/svg';
 const W = 600;
@@ -42,7 +43,11 @@ export function drawTower(svg: SVGSVGElement, state: string, opts: DrawOptions =
   svg.setAttribute(
     'aria-label',
     opts.label ??
-      `Estado de la torre ${state}: ` + PEGS.map((p) => `el poste ${p} tiene ${stacks(state)[p].length} anillos`).join(', '),
+      t(`Estado de la torre ${state}: `, `State of the tower ${state}: `) +
+        PEGS.map((p) => {
+          const n = stacks(state)[p].length;
+          return t(`el poste ${p} tiene ${n} anillos`, `peg ${p} has ${n} ${n === 1 ? 'ring' : 'rings'}`);
+        }).join(', '),
   );
   svg.replaceChildren();
 

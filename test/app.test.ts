@@ -5,6 +5,7 @@ import { years } from '../src/server/db/schema';
 import { ipPrefix, voterHash } from '../src/server/identity';
 import { LIMITS, RateLimiter } from '../src/server/ratelimit';
 import { loadConfig } from '../src/server/config';
+import { langOfPath, otherPath } from '../src/shared/i18n';
 import { sealTableFor } from '../src/shared/seals';
 import { seal } from '../src/shared/timelock';
 import { get, harness, post } from './helpers';
@@ -248,5 +249,34 @@ describe('config', () => {
     expect(() => loadConfig({ NODE_ENV: 'production', BEACON: 'fake' })).toThrow(/BEACON/);
     expect(() => loadConfig({ FAKE_STATE: 'DDDDDDDDDDDD' })).toThrow();
     expect(loadConfig({ NODE_ENV: 'production' }).production).toBe(true);
+  });
+});
+
+describe('the English pages', () => {
+  it('are served under /en/, with the same routes as the Spanish ones', async () => {
+    const h = harness({ at: MIDDLE });
+    expect(await (await get(h, '/en/')).text()).toContain('english shrine');
+    expect((await get(h, '/en')).headers.get('location')).toBe('/en/');
+    expect(await (await get(h, '/en/archive/2026/')).text()).toContain('english year');
+    expect((await get(h, '/en/archive/2026')).headers.get('location')).toBe('/en/archive/2026/');
+    expect((await get(h, '/en/end/')).headers.get('location')).toBe('/en/');
+    const missing = await get(h, '/en/nothing');
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toContain('english lost');
+  });
+
+  it('become the final page too when the tower is complete', async () => {
+    const h = harness({ at: MIDDLE, fakeState: 'C'.repeat(12) });
+    expect(await (await get(h, '/en/')).text()).toContain('english end');
+    expect((await get(h, '/en/end/')).status).toBe(200);
+  });
+
+  it('finds the same page in the other language', () => {
+    expect(otherPath('/')).toBe('/en/');
+    expect(otherPath('/en/')).toBe('/');
+    expect(otherPath('/en')).toBe('/');
+    expect(otherPath('/archive/2026/')).toBe('/en/archive/2026/');
+    expect(otherPath('/en/archive/2026/')).toBe('/archive/2026/');
+    expect(langOfPath('/entry/')).toBe('es');
   });
 });

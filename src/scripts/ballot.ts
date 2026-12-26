@@ -1,7 +1,8 @@
 // Drives components/Ballot.astro: legal moves as buttons, the captcha, and the vote.
 
-import { $, el, moveEl, postJson, type StateResponse } from './api';
+import { $, el, moveEl, postJson, refusal, type StateResponse } from './api';
 import { mountCaptcha, type CaptchaWidget } from './captcha';
+import { t } from './lang';
 
 export interface BallotOptions {
   /** fetch the state again and re-render the page */
@@ -27,11 +28,11 @@ export function createBallot(opts: BallotOptions): Ballot {
     if (!selected || !captcha) return;
     button.disabled = true;
     status.className = 'status dim';
-    status.textContent = 'Esperando el captcha…';
+    status.textContent = t('Esperando el captcha…', 'Waiting for the captcha…');
     try {
       const widget = await captcha;
       const token = await widget.token();
-      status.textContent = 'Votando…';
+      status.textContent = t('Votando…', 'Voting…');
       const r = await postJson('/api/vote', { move: selected, captcha: token });
       widget.reset();
       if (r.status === 200) {
@@ -40,7 +41,7 @@ export function createBallot(opts: BallotOptions): Ballot {
         await opts.refresh();
       } else {
         status.className = 'status error';
-        status.textContent = r.data?.error ?? `Algo salió mal (HTTP ${r.status}).`;
+        status.textContent = refusal(r);
         button.disabled = false;
         if (r.status === 409 || r.status === 423) await opts.refresh();
       }
@@ -78,7 +79,7 @@ export function createBallot(opts: BallotOptions): Ballot {
       if (voted) {
         button.hidden = true;
         status.className = 'status success';
-        status.replaceChildren('Tu voto, ', moveEl(voted), ', queda sellado hasta el cierre.');
+        status.replaceChildren(t('Tu voto, ', 'Your vote, '), moveEl(voted), t(', queda sellado hasta el cierre.', ', stays sealed until closing.'));
       } else {
         button.disabled = !selected;
         captcha ??= mountCaptcha($('#vote-captcha'), s.captcha?.siteKey ?? null);

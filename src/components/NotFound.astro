@@ -1,0 +1,16 @@
+---
+import Shrine from '../layouts/Shrine.astro';
+import { langOfPath, pathIn, translator } from '../shared/i18n';
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
+---
+
+<Shrine title={t('No está aquí', 'Not here')}>
+  <section class="center">
+    <p class="eyebrow">404</p>
+    <h1>{t('Aquí no se guarda nada.', 'Nothing is kept here.')}</h1>
+    <p class="dim">{t('Quizás nunca fue sellado, o quizás aún no se ha escrito.', 'Perhaps it was never sealed, or perhaps it has not been written yet.')}</p>
+    <p><a href={pathIn(lang, '/')}>{t('Volver al templo', 'Back to the temple')}</a></p>
+  </section>
+</Shrine>

@@ -2,8 +2,9 @@
 // browser, and only N, T, the iv, the ciphertext and the optional name are sent.
 
 import { MAX_MESSAGE_CHARS, messageLength, seal } from '../shared/timelock';
-import { $, fmt, postJson, type StateResponse } from './api';
+import { $, fmt, postJson, refusal, type StateResponse } from './api';
 import { mountCaptcha, type CaptchaWidget } from './captcha';
+import { t } from './lang';
 
 export interface GuestbookForm {
   render(s: StateResponse): void;
@@ -34,7 +35,7 @@ export function createGuestbookForm(onSealed: () => Promise<void>): GuestbookFor
     const n = messageLength(message);
     if (n === 0 || n > MAX_MESSAGE_CHARS) {
       status.className = 'status error';
-      status.textContent = n === 0 ? 'Escribe algo primero.' : `Son ${fmt(n)} caracteres; el límite es 1.000.`;
+      status.textContent = n === 0 ? t('Escribe algo primero.', 'Write something first.') : t(`Son ${fmt(n)} caracteres; el límite es 1.000.`, `That is ${fmt(n)} characters; the limit is 1,000.`);
       return;
     }
     const sealName = (form.querySelector('input[name="seal"]:checked') as HTMLInputElement).value as keyof StateResponse['seals'];
@@ -42,19 +43,19 @@ export function createGuestbookForm(onSealed: () => Promise<void>): GuestbookFor
     text.disabled = true;
     name.disabled = true;
     status.className = 'status dim';
-    status.textContent = 'Sellando…';
+    status.textContent = t('Sellando…', 'Sealing…');
     try {
       const widget = await captcha;
       const token = await widget.token();
       const sealed = await seal(message, BigInt(state.seals[sealName].t));
       const r = await postJson('/api/guestbook', { seal: sealName, name: name.value.trim() || null, ...sealed, captcha: token });
       widget.reset();
-      if (r.status !== 200) throw new Error(r.data?.error ?? `Algo salió mal (HTTP ${r.status}).`);
+      if (r.status !== 200) throw new Error(refusal(r));
       text.value = '';
       chars.textContent = '0';
       status.dataset.sealedId = String(r.data.id);
       status.className = 'status success';
-      status.textContent = `Sellado como el mensaje #${r.data.id}.`;
+      status.textContent = t(`Sellado como el mensaje #${r.data.id}.`, `Sealed as message #${r.data.id}.`);
       button.hidden = true;
       await onSealed();
     } catch (err) {
@@ -76,7 +77,7 @@ export function createGuestbookForm(onSealed: () => Promise<void>): GuestbookFor
         text.disabled = true;
         name.disabled = true;
         status.className = 'status success';
-        status.textContent = 'Ya sellaste tu mensaje de este año.';
+        status.textContent = t('Ya sellaste tu mensaje de este año.', 'You have already sealed this year\'s message.');
       } else if (!s.you?.signed) {
         captcha ??= mountCaptcha($('#gb-captcha'), s.captcha?.siteKey ?? null);
       }

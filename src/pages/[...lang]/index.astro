@@ -1,65 +1,71 @@
 ---
-import Ballot from '../components/Ballot.astro';
-import GuestbookForm from '../components/GuestbookForm.astro';
-import Shrine from '../layouts/Shrine.astro';
+import Ballot from '../../components/Ballot.astro';
+import GuestbookForm from '../../components/GuestbookForm.astro';
+import Shrine from '../../layouts/Shrine.astro';
+import { langOfPath, langPaths, pathIn, translator } from '../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
 ---
 
 <Shrine>
   <noscript>
-    <p class="note">El templo necesita JavaScript para sincronizarse con el servidor y sellar mensajes en tu navegador.</p>
+    <p class="note">{t('El templo necesita JavaScript para sincronizarse con el servidor y sellar mensajes en tu navegador.', 'The temple needs JavaScript to keep time with the server and to seal messages in your browser.')}</p>
   </noscript>
 
   <!-- The hero changes with the phase: a countdown while sealed, the opening ceremony on the Day. -->
   <section id="hero" class="hero center" data-phase="loading" aria-live="polite">
     <p class="eyebrow" id="hero-eyebrow">&nbsp;</p>
-    <h1 id="hero-title">El templo</h1>
+    <h1 id="hero-title">{t('El templo', 'The temple')}</h1>
 
     <div id="ceremony" class="ceremony" hidden>
-      <p class="eyebrow">El Número de <span data-year></span></p>
-      <p class="number mono" id="number-dec" aria-label="El Número del año">&nbsp;</p>
+      <p class="eyebrow">{t('El Número de', 'The Number of')} <span data-year></span></p>
+      <p class="number mono" id="number-dec" aria-label={t('El Número del año', 'The Number of the year')}>&nbsp;</p>
       <p class="number-hex mono" id="number-hex">&nbsp;</p>
       <div class="bit-row">
-        <span class="eyebrow">El Bit</span>
+        <span class="eyebrow">{t('El Bit', 'The Bit')}</span>
         <span class="bit mono" id="bit">·</span>
       </div>
       <p class="dim small" id="ceremony-source">&nbsp;</p>
     </div>
 
     <div class="countdown mono" id="countdown" role="timer" aria-live="off">
-      <div><span data-u="d">--</span><small>días</small></div>
-      <div><span data-u="h">--</span><small>horas</small></div>
-      <div><span data-u="m">--</span><small>minutos</small></div>
-      <div><span data-u="s">--</span><small>segundos</small></div>
+      <div><span data-u="d">--</span><small>{t('días', 'days')}</small></div>
+      <div><span data-u="h">--</span><small>{t('horas', 'hours')}</small></div>
+      <div><span data-u="m">--</span><small>{t('minutos', 'minutes')}</small></div>
+      <div><span data-u="s">--</span><small>{t('segundos', 'seconds')}</small></div>
     </div>
     <p id="hero-sub" class="dim">&nbsp;</p>
   </section>
 
   <section class="panel" id="tower-panel" aria-labelledby="tower-h">
-    <h2 id="tower-h"><span class="numeral">I</span>La Torre</h2>
-    <p><a href="/tower/">Historia de movimientos →</a></p>
-    <p class="dim">Doce anillos que deben pasar de A a C. Cada Día se mueve uno, por votación.</p>
+    <h2 id="tower-h"><span class="numeral">I</span>{t('La Torre', 'The Tower')}</h2>
+    <p><a href={pathIn(lang, '/tower/')}>{t('Historia de movimientos →', 'Move history →')}</a></p>
+    <p class="dim">{t('Doce anillos que deben pasar de A a C. Cada Día se mueve uno, por votación.', 'Twelve rings that must pass from A to C. Each Day one is moved, by vote.')}</p>
     <svg id="tower-svg" class="tower-svg"></svg>
     <p class="stat-row">
-      <span>Movimientos hechos: <strong id="moves-made">–</strong>.</span>
-      <span>Movimientos óptimos restantes: <strong id="optimal-remaining">–</strong>.</span>
+      <span>{t('Movimientos hechos:', 'Moves made:')} <strong id="moves-made">–</strong>.</span>
+      <span>{t('Movimientos óptimos restantes:', 'Optimal moves remaining:')} <strong id="optimal-remaining">–</strong>.</span>
     </p>
     <Ballot />
   </section>
 
   <section class="panel" id="guestbook-panel" aria-labelledby="gb-h">
-    <h2 id="gb-h"><span class="numeral">II</span>El Libro de Visitas Sellado</h2>
-    <p><a href="/guestbook/">Mensajes sellados →</a></p>
-    <p class="dim">Cada mensaje se sella en tu navegador. Cualquiera puede abrirlo, pero toma años de cálculo.</p>
+    <h2 id="gb-h"><span class="numeral">II</span>{t('El Libro de Visitas Sellado', 'The Sealed Guestbook')}</h2>
+    <p><a href={pathIn(lang, '/guestbook/')}>{t('Mensajes sellados →', 'Sealed messages →')}</a></p>
+    <p class="dim">{t('Cada mensaje se sella en tu navegador. Cualquiera puede abrirlo, pero toma años de cálculo.', 'Each message is sealed in your browser. Anyone can open it, but it takes years of computation.')}</p>
     <div id="gb-closed">
-      <p><strong id="gb-count">–</strong> <span id="gb-count-label">mensajes sellados</span>. El libro se abre el Día.</p>
+      <p><strong id="gb-count">–</strong> <span id="gb-count-label">{t('mensajes sellados', 'sealed messages')}</span>{t('. El libro se abre el Día.', '. The book opens on the Day.')}</p>
     </div>
     <GuestbookForm />
   </section>
 
   <section class="panel" id="number-panel" aria-labelledby="num-h">
-    <h2 id="num-h"><span class="numeral">III</span>El Número y el Bit</h2>
-    <p><a href="/archive/">Todos los años →</a></p>
-    <p class="dim">Un número y un bit aleatorios por año, de la baliza pública drand.</p>
+    <h2 id="num-h"><span class="numeral">III</span>{t('El Número y el Bit', 'The Number and the Bit')}</h2>
+    <p><a href={pathIn(lang, '/archive/')}>{t('Todos los años →', 'Every year →')}</a></p>
+    <p class="dim">{t('Un número y un bit aleatorios por año, de la baliza pública drand.', 'One random number and one random bit a year, from the public drand beacon.')}</p>
     <div id="number-details"></div>
   </section>
 </Shrine>
@@ -178,6 +184,6 @@ import Shrine from '../layouts/Shrine.astro';
 </style>
 
 <script>
-  import { mountHome } from '../scripts/home';
+  import { mountHome } from '../../scripts/home';
   mountHome();
 </script>

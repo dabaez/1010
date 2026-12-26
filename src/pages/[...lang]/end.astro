@@ -1,33 +1,43 @@
 ---
 // The final page. The server serves it at / once all twelve rings stand on C,
 // and forever after. Try it with FAKE_STATE=CCCCCCCCCCCC.
-import Shrine from '../layouts/Shrine.astro';
-import { REPO_URL } from '../shared/site';
+import Shrine from '../../layouts/Shrine.astro';
+import { REPO_URL } from '../../shared/site';
+import { langOfPath, langPaths, pathIn, translator } from '../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
 ---
 
-<Shrine title="La programación ha terminado" description="Los doce anillos están en C. El Rito Anual está completo." bare>
+<Shrine title={t('La programación ha terminado', 'Programming is over')} description={t('Los doce anillos están en C. El Rito Anual está completo.', 'All twelve rings stand on C. The Annual Rite is complete.')} bare>
   <section class="end center">
     <p class="eyebrow">1010</p>
     <svg id="tower-svg" class="tower-svg"></svg>
-    <h1>La programación ha terminado.</h1>
-    <p class="lede" id="lede">Los doce anillos están en C.</p>
+    <h1>{t('La programación ha terminado.', 'Programming is over.')}</h1>
+    <p class="lede" id="lede">{t('Los doce anillos están en C.', 'All twelve rings stand on C.')}</p>
 
     <dl class="tally" id="tally" hidden>
-      <div><dt>Días</dt><dd id="days">–</dd></div>
-      <div><dt>Movimientos</dt><dd id="moves">–</dd></div>
-      <div><dt>Juego perfecto</dt><dd>4.095</dd></div>
-      <div><dt>Rodeos</dt><dd id="extra">–</dd></div>
+      <div><dt>{t('Días', 'Days')}</dt><dd id="days">–</dd></div>
+      <div><dt>{t('Movimientos', 'Moves')}</dt><dd id="moves">–</dd></div>
+      <div><dt>{t('Juego perfecto', 'Perfect play')}</dt><dd>{t('4.095', '4,095')}</dd></div>
+      <div><dt>{t('Rodeos', 'Detours')}</dt><dd id="extra">–</dd></div>
     </dl>
 
     <div class="words">
       <p>
-        Empezó el 9 de octubre de 2026, con todos los anillos en A. Una vez al año, quien llegaba votaba, y un anillo se
-        movía. El templo no volverá a abrir.
+        {
+          t(
+            'Empezó el 9 de octubre de 2026, con todos los anillos en A. Una vez al año, quien llegaba votaba, y un anillo se movía. El templo no volverá a abrir.',
+            'It began on 9 October 2026, with every ring on A. Once a year, whoever came voted, and one ring moved. The temple will not open again.',
+          )
+        }
       </p>
     </div>
 
     <p class="links">
-      <a href="/tower/">Todo el viaje</a> · <a href="/archive/">El archivo</a> · <a href={REPO_URL}>Reglas y código</a>
+      <a href={pathIn(lang, '/tower/')}>{t('Todo el viaje', 'The whole journey')}</a> · <a href={pathIn(lang, '/archive/')}>{t('El archivo', 'The archive')}</a> · <a href={REPO_URL}>{t('Reglas y código', 'Rules and code')}</a>
     </p>
   </section>
 </Shrine>
@@ -103,18 +113,22 @@ import { REPO_URL } from '../shared/site';
 </style>
 
 <script>
-  import { $, fmt, getJson } from '../scripts/api';
-  import { drawTower } from '../scripts/tower-draw';
-  import { GOAL_STATE, OPTIMAL_TOTAL } from '../shared/tower';
+  import { $, fmt, getJson } from '../../scripts/api';
+  import { t as tr } from '../../scripts/lang';
+  import { drawTower } from '../../scripts/tower-draw';
+  import { GOAL_STATE, OPTIMAL_TOTAL } from '../../shared/tower';
 
   const svg = document.querySelector<SVGSVGElement>('#tower-svg')!;
-  drawTower(svg, GOAL_STATE, { label: 'Los doce anillos en el poste C' });
+  drawTower(svg, GOAL_STATE, { label: tr('Los doce anillos en el poste C', 'All twelve rings on peg C') });
 
   try {
     const t = await getJson<{ movesMade: number; history: { year: number }[] }>('/api/tower');
     const last = t.history.at(-1);
     if (last && t.movesMade >= OPTIMAL_TOTAL) {
-      $('#lede').textContent = `El Día de ${last.year}, después de ${fmt(t.movesMade)} movimientos, el duodécimo anillo llegó a descansar en C.`;
+      $('#lede').textContent = tr(
+        `El Día de ${last.year}, después de ${fmt(t.movesMade)} movimientos, el duodécimo anillo llegó a descansar en C.`,
+        `On the Day of ${last.year}, after ${fmt(t.movesMade)} moves, the twelfth ring came to rest on C.`,
+      );
       $('#days').textContent = fmt(t.history.length);
       $('#moves').textContent = fmt(t.movesMade);
       $('#extra').textContent = fmt(t.movesMade - OPTIMAL_TOTAL);

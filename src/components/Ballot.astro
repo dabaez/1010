@@ -1,15 +1,19 @@
 ---
 // The tower ballot, shown only while the Day is open. src/scripts/ballot.ts
 // drives it; the temple and the tower page both include it.
+import { langOfPath, translator } from '../shared/i18n';
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
 ---
 
 <div id="ballot" hidden>
   <hr class="thin" />
-  <h3>La votación de <span class="ballot-year"></span></h3>
-  <p class="dim">Los votos se revelan al cierre. Gana el movimiento con más votos.</p>
-  <div class="moves" id="moves" role="radiogroup" aria-label="Movimientos legales"></div>
+  <h3>{t('La votación de', 'The vote of')} <span class="ballot-year"></span></h3>
+  <p class="dim">{t('Los votos se revelan al cierre. Gana el movimiento con más votos.', 'Votes are revealed at closing. The move with the most votes wins.')}</p>
+  <div class="moves" id="moves" role="radiogroup" aria-label={t('Movimientos legales', 'Legal moves')}></div>
   <div class="captcha" id="vote-captcha"></div>
-  <p><button class="primary" id="vote-button" disabled>Votar</button></p>
+  <p><button class="primary" id="vote-button" disabled>{t('Votar', 'Vote')}</button></p>
   <p id="vote-status" class="status" aria-live="polite"></p>
 </div>
 

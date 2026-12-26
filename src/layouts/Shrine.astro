@@ -5,6 +5,7 @@ import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '../styles/global.css';
+import { langOfPath, otherPath, pathIn, translator } from '../shared/i18n';
 import { REPO_URL } from '../shared/site';
 
 interface Props {
@@ -14,24 +15,32 @@ interface Props {
   bare?: boolean;
 }
 
+const path = Astro.url.pathname;
+const lang = langOfPath(path);
+const t = translator(lang);
+const name = t('El Rito Anual', 'The Annual Rite');
+
 const {
   title,
-  description = 'Un sitio que abre un día al año.',
+  description = t('Un sitio que abre un día al año.', 'A site that opens one day a year.'),
   wide = false,
   bare = false,
 } = Astro.props;
-const fullTitle = title ? `${title} · El Rito Anual` : 'El Rito Anual';
-const path = Astro.url.pathname;
+const fullTitle = title ? `${title} · ${name}` : name;
+const home = pathIn(lang, '/');
 const nav = [
-  ['/', 'Templo'],
-  ['/tower/', 'Torre'],
-  ['/guestbook/', 'Libro'],
-  ['/archive/', 'Archivo'],
+  [home, t('Templo', 'Temple')],
+  [pathIn(lang, '/tower/'), t('Torre', 'Tower')],
+  [pathIn(lang, '/guestbook/'), t('Libro', 'Guestbook')],
+  [pathIn(lang, '/archive/'), t('Archivo', 'Archive')],
 ];
+// The year page and the 404 page are served at addresses other than their own.
+const hasOwnAddress = !/\/(archive\/year|404)\b/.test(path);
+const alternates = { es: lang === 'es' ? path : otherPath(path), en: lang === 'en' ? path : otherPath(path) };
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,20 +48,27 @@ const nav = [
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0b0907" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {
+      hasOwnAddress &&
+        Object.entries(alternates).map(([l, p]) => <link rel="alternate" hreflang={l} href={new URL(p, Astro.site)} />)
+    }
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
   </head>
   <body>
+    <a class="lang" id="lang-link" href={otherPath(path)} lang={lang === 'en' ? 'es' : 'en'} hreflang={lang === 'en' ? 'es' : 'en'}>
+      {t('English', 'Español')}
+    </a>
     {
       !bare && (
         <header class="site-header">
-          <a href="/" class="sigil" aria-label="El Rito Anual, inicio">
+          <a href={home} class="sigil" aria-label={t('El Rito Anual, inicio', 'The Annual Rite, home')}>
             <span class="sigil-num">1010</span>
-            <span class="sigil-name">El Rito Anual</span>
+            <span class="sigil-name">{name}</span>
           </a>
-          <nav aria-label="Principal">
+          <nav aria-label={t('Principal', 'Main')}>
             {nav.map(([href, label]) => (
-              <a href={href} aria-current={path === href || (href !== '/' && path.startsWith(href!)) ? 'page' : undefined}>
+              <a href={href} aria-current={path === href || (href !== home && path.startsWith(href!)) ? 'page' : undefined}>
                 {label}
               </a>
             ))}
@@ -67,9 +83,9 @@ const nav = [
       !bare && (
         <footer class="site-footer wrap">
           <p>
-            Abre un día al año: el 10 de octubre, en cualquier lugar de la Tierra.
+            {t('Abre un día al año: el 10 de octubre, en cualquier lugar de la Tierra.', 'Open one day a year: 10 October, anywhere on Earth.')}
             <br />
-            <a href={REPO_URL}>Reglas y código</a>
+            <a href={REPO_URL}>{t('Reglas y código', 'Rules and code')}</a>
           </p>
         </footer>
       )
@@ -77,13 +93,33 @@ const nav = [
   </body>
 </html>
 
+<script>
+  // Pages served at another address (each year's, the 404) link to that
+  // address in the other language, not to their own file.
+  import { otherPath } from '../shared/i18n';
+  document.querySelector<HTMLAnchorElement>('#lang-link')!.href = otherPath(location.pathname);
+</script>
+
 <style>
+  .lang {
+    display: block;
+    width: fit-content;
+    margin-left: auto;
+    padding: 0.8rem 1.2rem 0;
+    color: var(--dim);
+    font-size: 1rem;
+    font-style: italic;
+    text-decoration: none;
+  }
+  .lang:hover {
+    color: var(--gold-2);
+  }
   .site-header {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1.1rem;
-    padding: 2.4rem 1rem 3rem;
+    padding: 0.8rem 1rem 3rem;
   }
   .sigil {
     display: flex;

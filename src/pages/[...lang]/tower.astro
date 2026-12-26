@@ -1,52 +1,58 @@
 ---
-import Ballot from '../components/Ballot.astro';
-import Shrine from '../layouts/Shrine.astro';
+import Ballot from '../../components/Ballot.astro';
+import Shrine from '../../layouts/Shrine.astro';
+import { langOfPath, langPaths, translator } from '../../shared/i18n';
+
+export const getStaticPaths = langPaths;
+
+const lang = langOfPath(Astro.url.pathname);
+const t = translator(lang);
 ---
 
-<Shrine title="La Torre" description="La Torre de Hanói del Rito Anual: su estado actual y cada movimiento hecho, uno por año." wide>
+<Shrine title={t('La Torre', 'The Tower')} description={t('La Torre de Hanói del Rito Anual: su estado actual y cada movimiento hecho, uno por año.', 'The Tower of Hanoi of the Annual Rite: its current state and every move made, one a year.')} wide>
   <section class="center">
     <p class="eyebrow">Ritual I</p>
-    <h1>La Torre</h1>
+    <h1>{t('La Torre', 'The Tower')}</h1>
     <p class="dim lede">
-      Un movimiento por año, elegido por votación.<br />Jugando perfecto, toma 4.095 años.
+      {t('Un movimiento por año, elegido por votación.', 'One move a year, chosen by vote.')}<br />{t('Jugando perfecto, toma 4.095 años.', 'Played perfectly, it takes 4,095 years.')}
     </p>
   </section>
 
   <section class="panel">
     <svg id="tower-svg" class="tower-svg"></svg>
     <p class="stat-row center-row">
-      <span>Estado: <strong id="state" class="mono">–</strong></span>
-      <span>Movimientos hechos: <strong id="moves-made">–</strong>.</span>
-      <span>Movimientos óptimos restantes: <strong id="optimal-remaining">–</strong>.</span>
+      <span>{t('Estado:', 'State:')} <strong id="state" class="mono">–</strong></span>
+      <span>{t('Movimientos hechos:', 'Moves made:')} <strong id="moves-made">–</strong>.</span>
+      <span>{t('Movimientos óptimos restantes:', 'Optimal moves remaining:')} <strong id="optimal-remaining">–</strong>.</span>
     </p>
     <div class="replay" id="replay" hidden>
-      <label for="replay-range" class="eyebrow">Repetición: después de <span id="replay-label">–</span></label>
+      <label for="replay-range" class="eyebrow">{t('Repetición: después de', 'Replay: after')} <span id="replay-label">–</span></label>
       <input type="range" id="replay-range" min="0" max="0" value="0" step="1" />
     </div>
     <Ballot />
   </section>
 
   <section>
-    <h2>Todos los movimientos</h2>
+    <h2>{t('Todos los movimientos', 'Every move')}</h2>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
             <th>#</th>
-            <th>Día</th>
-            <th>Movimiento</th>
-            <th>Votos</th>
-            <th>Decidido por</th>
-            <th>Óptimos restantes</th>
+            <th>{t('Día', 'Day')}</th>
+            <th>{t('Movimiento', 'Move')}</th>
+            <th>{t('Votos', 'Votes')}</th>
+            <th>{t('Decidido por', 'Decided by')}</th>
+            <th>{t('Óptimos restantes', 'Optimal remaining')}</th>
           </tr>
         </thead>
         <tbody id="history">
-          <tr><td colspan="6" class="dim">Cargando…</td></tr>
+          <tr><td colspan="6" class="dim">{t('Cargando…', 'Loading…')}</td></tr>
         </tbody>
       </table>
     </div>
     <p class="dim small">
-      El estado indica el poste de cada anillo, del más pequeño al más grande.
+      {t('El estado indica el poste de cada anillo, del más pequeño al más grande.', 'The state gives the peg of each ring, from smallest to largest.')}
     </p>
   </section>
 </Shrine>
@@ -78,10 +84,11 @@ import Shrine from '../layouts/Shrine.astro';
 </style>
 
 <script>
-  import { $, el, fetchState, fmt, getJson, moveEl, tallyEl } from '../scripts/api';
-  import { createBallot } from '../scripts/ballot';
-  import { drawTower } from '../scripts/tower-draw';
-  import { START_STATE, applyMove, parseMove } from '../shared/tower';
+  import { $, el, fetchState, fmt, getJson, moveEl, tallyEl } from '../../scripts/api';
+  import { t as tr } from '../../scripts/lang';
+  import { createBallot } from '../../scripts/ballot';
+  import { drawTower } from '../../scripts/tower-draw';
+  import { START_STATE, applyMove, parseMove } from '../../shared/tower';
 
   interface MoveView {
     year: number;
@@ -101,7 +108,11 @@ import Shrine from '../layouts/Shrine.astro';
     history: MoveView[];
   }
 
-  const DECIDED = { votes: 'votos', tiebreak: 'empate, roto por la baliza', no_votes: 'sin votos; eligió la baliza' };
+  const DECIDED = {
+    votes: tr('votos', 'votes'),
+    tiebreak: tr('empate, roto por la baliza', 'a tie, broken by the beacon'),
+    no_votes: tr('sin votos; eligió la baliza', 'no votes; the beacon chose'),
+  };
 
   const t = await getJson<TowerResponse>('/api/tower');
   const svg = document.querySelector<SVGSVGElement>('#tower-svg')!;
@@ -126,7 +137,7 @@ import Shrine from '../layouts/Shrine.astro';
 
   const body = $('#history');
   if (!t.history.length) {
-    body.replaceChildren(el('tr', {}, el('td', { colspan: '6', class: 'dim' }, 'Aún no se ha hecho ningún movimiento. El primero se hace al cierre del primer Día.')));
+    body.replaceChildren(el('tr', {}, el('td', { colspan: '6', class: 'dim' }, tr('Aún no se ha hecho ningún movimiento. El primero se hace al cierre del primer Día.', 'No move has been made yet. The first is made when the first Day closes.'))));
   } else {
     body.replaceChildren(
       ...[...t.history].reverse().map((m) =>
@@ -152,7 +163,9 @@ import Shrine from '../layouts/Shrine.astro';
     const show = () => {
       const i = Number(range.value);
       const state = i === 0 ? START_STATE : t.history[i - 1]!.state_after;
-      label.textContent = i === 0 ? 'el comienzo' : `el Día de ${t.history[i - 1]!.year} (movimiento ${i})`;
+      label.textContent = i === 0
+        ? tr('el comienzo', 'the beginning')
+        : tr(`el Día de ${t.history[i - 1]!.year} (movimiento ${i})`, `the Day of ${t.history[i - 1]!.year} (move ${i})`);
       drawTower(svg, state);
     };
     range.addEventListener('input', show);

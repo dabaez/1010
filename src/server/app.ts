@@ -4,6 +4,7 @@
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { Hono, type Context } from 'hono';
 import { isRitualOpen, currentOrNextWindow, nextUnopenedWindow, windowFor } from '../shared/calendar';
+import { pathIn } from '../shared/i18n';
 import { isSeal, SEAL_YEARS, SEALS } from '../shared/seals';
 import { MAX_CIPHERTEXT_BYTES, MAX_NAME_CHARS, MODULUS_BITS } from '../shared/timelock';
 import { OPTIMAL_TOTAL, distanceToGoal, isComplete, legalMoves, moveName } from '../shared/tower';
@@ -259,19 +260,22 @@ export function createApp(deps: AppDeps) {
 
   // ---------------------------------------------------------------- pages
 
-  // When the tower is complete the site permanently becomes the final page.
-  app.get('/', async (c, next) => {
-    if (isProgrammingOver(rite)) return serveStatic(c, deps.publicDir, '/end/');
-    await next();
-  });
-  app.get('/end', (c) => c.redirect('/end/', 301));
-  // Every year's archive page is the same static page; it reads the year from the URL.
-  app.get('/archive/:year{[0-9]+}', (c) => c.redirect(`/archive/${c.req.param('year')}/`, 301));
-  app.get('/archive/:year{[0-9]+}/', (c) => serveStatic(c, deps.publicDir, '/archive/year/'));
-  app.get('/end/', async (c, next) => {
-    if (!isProgrammingOver(rite)) return c.redirect('/', 302);
-    await next();
-  });
+  for (const lang of ['es', 'en'] as const) {
+    const at = (path: string) => pathIn(lang, path);
+    // When the tower is complete the site permanently becomes the final page.
+    app.get(at('/'), async (c, next) => {
+      if (isProgrammingOver(rite)) return serveStatic(c, deps.publicDir, at('/end/'));
+      await next();
+    });
+    app.get(at('/end'), (c) => c.redirect(at('/end/'), 301));
+    // Every year's archive page is the same static page; it reads the year from the URL.
+    app.get(at('/archive/:year{[0-9]+}'), (c) => c.redirect(at(`/archive/${c.req.param('year')}/`), 301));
+    app.get(at('/archive/:year{[0-9]+}/'), (c) => serveStatic(c, deps.publicDir, at('/archive/year/')));
+    app.get(at('/end/'), async (c, next) => {
+      if (!isProgrammingOver(rite)) return c.redirect(at('/'), 302);
+      await next();
+    });
+  }
   app.get('*', (c) => serveStatic(c, deps.publicDir, c.req.path));
 
   return app;

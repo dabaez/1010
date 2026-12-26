@@ -4,6 +4,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import type { Context } from 'hono';
+import { langOfPath, pathIn } from '../shared/i18n';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -49,7 +50,7 @@ async function resolveFile(root: string, urlPath: string): Promise<string | null
 export async function serveStatic(c: Context, root: string, urlPath: string): Promise<Response> {
   const file = await resolveFile(root, urlPath);
   if (!file) {
-    const notFound = await resolveFile(root, '/404.html');
+    const notFound = await resolveFile(root, pathIn(langOfPath(urlPath), '/404'));
     const body = notFound ? await readFile(notFound) : 'not found';
     return c.body(body, 404, { 'content-type': TYPES['.html']! });
   }
